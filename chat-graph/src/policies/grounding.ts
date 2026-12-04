@@ -99,19 +99,55 @@ function productIds(records: ToolRecord[]): Set<number> {
   return ids;
 }
 
-/** Claims in the answer that no tool result backs: an unknown "mã N" or an unseen money amount. */
-export function ungroundedClaims(answer: string, records: ToolRecord[]): string[] {
-  const claims: string[] = [];
+export type GroundingViolationCode =
+  | 'unknown_product_id'
+  | 'unsupported_price'
+  | 'unsupported_stock'
+  | 'unsupported_size'
+  | 'unsupported_material'
+  | 'unsupported_fit';
+
+export type GroundingViolation = { code: GroundingViolationCode; claim: string };
+
+const productRows = (records: ToolRecord[]): Record<string, unknown>[] => records.flatMap((record) => {
+  const rows = productsOf(record).map((f) => f.product);
+  return rows;
+});
+
+export function ungroundedClaimViolations(answer: string, records: ToolRecord[]): GroundingViolation[] {
+  const violations: GroundingViolation[] = [];
   const ids = productIds(records);
   for (const m of answer.matchAll(/mã\s*(\d+)/giu)) {
-    if (!ids.has(Number(m[1]))) claims.push(m[0]);
+    if (!ids.has(Number(m[1]))) violations.push({ code: 'unknown_product_id', claim: m[0] });
   }
   const numbers = new Set<number>();
   for (const record of records) collectNumbers(record.result, numbers);
   for (const m of answer.matchAll(MONEY)) {
-    if (!numbers.has(Math.round(amountOf(m)))) claims.push(m[0]);
+    if (!numbers.has(Math.round(amountOf(m)))) violations.push({ code: 'unsupported_price', claim: m[0] });
   }
-  return claims;
+  const rows = productRows(records);
+  const mentionsProduct = /\bmã\s*\d+/iu.test(answer);
+  if (!mentionsProduct) return violations;
+  const hasStockEvidence = rows.some((row) => typeof row.stock === 'number' || typeof row.in_stock === 'boolean');
+  if (/\b(còn hàng|còn tồn|đang có hàng)\b/iu.test(answer) && !hasStockEvidence) violations.push({ code: 'unsupported_stock', claim: 'stock' });
+  const sizes = new Set(rows.flatMap((row) => {
+    const value = row.sizes ?? row.available_sizes;
+    return Array.isArray(value) ? value.map(String).map((v) => v.toUpperCase()) : [];
+  }));
+  const sizeMatch = answer.match(/\bsize\s*(XS|S|M|L|XL|XXL)\b/i);
+  if (sizeMatch && sizes.size > 0 && !sizes.has(sizeMatch[1].toUpperCase())) violations.push({ code: 'unsupported_size', claim: sizeMatch[0] });
+  if (/\b(vải|chất liệu)\s+[\p{L}\s-]+/iu.test(answer) && !rows.some((row) => typeof row.material === 'string' || typeof row.materials === 'string')) violations.push({ code: 'unsupported_material', claim: 'material' });
+  if (/(?:\bform\s+|\bfit\s+|\bco\s+giãn\b)[\p{L}\s-]*/iu.test(answer) && !rows.some((row) => typeof row.fit === 'string' || typeof row.form === 'string' || typeof row.stretch === 'boolean')) violations.push({ code: 'unsupported_fit', claim: 'fit' });
+  return violations;
+}
+
+/** Claims in the answer that no tool result backs, kept as a compatibility projection.
+ * New product-attribute violations are available through the structured API and can be enabled by policy separately.
+ */
+export function ungroundedClaims(answer: string, records: ToolRecord[]): string[] {
+  return ungroundedClaimViolations(answer, records)
+    .filter((violation) => violation.code === 'unknown_product_id' || violation.code === 'unsupported_price')
+    .map((violation) => violation.claim);
 }
 
 // `<|…`, `<｜…` and `</｜…` open the special tokens every provider's raw tool-call text uses (`<|tool_calls_begin|>`,
