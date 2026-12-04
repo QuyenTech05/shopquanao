@@ -29,6 +29,16 @@ test('prompt favors useful concise advice without repeating product cards', () =
   assert.match(prompt, /không lặp.*thẻ|không lặp.*card/);
   assert.match(prompt, /không bịa.*(vải|form)/i);
 });
+test('prompt adapts to concise customer messages without copying slang', () => {
+  const prompt = systemPrompt({ ...req, message: 'đẹp trai m8 thì mặc áo gì' });
+  assert.match(prompt, /câu ngắn|ngắn gọn|trực tiếp/);
+  assert.match(prompt, /thân thiện|lịch sự/);
+  assert.match(prompt, /không.*bắt chước|không.*phản cảm/);
+});
+
+test('prompt searches directly when a product request is actionable', () => {
+  assert.match(systemPrompt({ ...req, message: 'tìm mấy mẫu áo đi chơi đi' }), /gọi công cụ ngay/);
+});
 test('styling questions are routed to build_outfit with the anchor product id', () => {
   const prompt = systemPrompt(req);
   assert.match(prompt, /phối đồ[^\n]*`build_outfit`/);
