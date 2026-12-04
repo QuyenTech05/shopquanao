@@ -1,4 +1,5 @@
 import type { TurnRequest } from '../contract.js';
+import { searchConstraints } from '../policies/constraints.js';
 
 export function systemPrompt(req: TurnRequest): string {
   const known = JSON.stringify({
@@ -7,6 +8,7 @@ export function systemPrompt(req: TurnRequest): string {
     summary: req.memory.summary,
     profile: req.memory.profile,
   });
+  const constraints = searchConstraints(req.memory.customer_context ?? {});
   // The 13 stable rule lines come first so an automatic provider prefix cache can reuse them across turns;
   // the per-customer JSON (`known`) that changes per request goes last.
   return [
@@ -27,5 +29,6 @@ export function systemPrompt(req: TurnRequest): string {
     'Thông tin đã biết về khách (có thể đã cũ):',
     known,
     'Câu hiện tại của khách luôn được ưu tiên hơn thông tin đã biết.',
+    `Ràng buộc tìm kiếm đã xác nhận: ${JSON.stringify(constraints.hard)}. Sở thích ưu tiên: ${JSON.stringify(constraints.soft)}. Chiều cao/cân nặng chỉ là bằng chứng tư vấn size: ${JSON.stringify(constraints.sizingEvidence)}; không tự biến thành bộ lọc size.`,
   ].join('\n');
 }
