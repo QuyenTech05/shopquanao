@@ -1,4 +1,5 @@
 import { z } from 'zod/v4';
+import type { CustomerContext } from './context/customerContext.js';
 
 export type HistoryMessage = { role: 'user' | 'assistant'; content: string };
 
@@ -6,6 +7,8 @@ export type MemoryContext = {
   summary: string;
   slots: Record<string, string | number>;
   profile: Record<string, unknown> | null;
+  /** Canonical facts; optional during the legacy-memory migration. */
+  customer_context?: CustomerContext;
 };
 
 export type TurnRequest = {
@@ -87,6 +90,11 @@ const turnRequestSchema = z.object({
     summary: z.string(),
     slots: z.record(z.string(), z.union([z.string(), z.number()])),
     profile: z.record(z.string(), z.unknown()).nullable(),
+    customer_context: z.record(z.string(), z.object({
+      value: z.unknown().nullable(),
+      provenance: z.enum(['confirmed', 'inferred', 'suggested', 'unknown', 'unresolved']),
+      sourceTurn: z.number().int().nonnegative().optional(),
+    })).optional(),
   }),
   freeship_fingerprint: z.string().nullable(),
   stream: z.boolean(),
