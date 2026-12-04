@@ -8,14 +8,15 @@
  */
 final class ChatMemoryContext
 {
-    public const ALLOWED_SLOTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender'];
+    public const ALLOWED_SLOTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender', 'occasion'];
     private const PROFILE_FACTS = ['usual_size'];
+    private const ALLOWED_FACTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender', 'occasion'];
     private const PROFILE_PREFERENCES = ['favorite_color', 'favorite_style', 'favorite_texture', 'avoid_material', 'avoid_style'];
     private const RECENT_PURCHASES = 5;
 
     /**
      * @param array<string,mixed> $memory the return of ChatbotMemory::rememberUserMessage
-     * @return array{summary:string, slots:array<string,string|int|float>, profile:?array<string,mixed>}
+     * @return array{summary:string, slots:array<string,string|int|float>, profile:?array<string,mixed>, customer_context:array<string,array<string,mixed>>}
      */
     public static function build(array $memory, ?int $userId): array
     {
@@ -28,10 +29,24 @@ final class ChatMemoryContext
             }
         }
 
+        $customerContext = [];
+        $provenance = is_array($stored['_fact_provenance'] ?? null) ? $stored['_fact_provenance'] : [];
+        $provided = is_array($memory['customer_context'] ?? null) ? $memory['customer_context'] : [];
+        foreach (self::ALLOWED_FACTS as $key) {
+            $value = $slots[$key] ?? null;
+            if ($value === null) continue;
+            $customerContext[$key] = [
+                'value' => $value,
+                'provenance' => in_array($provenance[$key] ?? null, ['confirmed', 'inferred', 'suggested', 'unknown', 'unresolved'], true)
+                    ? $provenance[$key] : (($provided[$key]['provenance'] ?? null) ?: 'unknown'),
+            ];
+        }
+
         return [
             'summary' => (string) ($memory['summary'] ?? ''),
             'slots' => $slots,
             'profile' => $userId === null ? null : self::profile(is_array($memory['long_term'] ?? null) ? $memory['long_term'] : []),
+            'customer_context' => $customerContext,
         ];
     }
 

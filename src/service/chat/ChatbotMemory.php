@@ -105,12 +105,16 @@ class ChatbotMemory {
         $memory = $this->load();
         $slots = array_merge(self::DEFAULT_SLOTS, $memory['slots']);
         $slots = array_merge($slots, $this->extractSlots($message));
+        $provenance = is_array($slots['_fact_provenance'] ?? null) ? $slots['_fact_provenance'] : [];
         foreach (ConversationEntityNormalizer::extract($message) as $key => $fact) {
             if (array_key_exists('value', $fact) && $fact['value'] !== null) {
                 $slots[$key] = $fact['value'];
+                $provenance[$key] = 'confirmed';
             }
         }
+        $slots['_fact_provenance'] = $provenance;
         $memory['slots'] = $slots;
+        $memory['customer_context'] = $this->customerContext($slots);
         $this->saveSessionMemory($memory['summary'], $slots);
 
         if ($this->userId !== null) {
@@ -167,6 +171,20 @@ class ChatbotMemory {
             error_log("Memory slot forget error: " . $e->getMessage());
             return false;
         }
+    }
+
+    private function customerContext(array $slots): array {
+        $provenance = is_array($slots['_fact_provenance'] ?? null) ? $slots['_fact_provenance'] : [];
+        $context = [];
+        foreach (['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender', 'occasion'] as $key) {
+            if (!array_key_exists($key, $slots) || $slots[$key] === null || $slots[$key] === '') continue;
+            $context[$key] = [
+                'value' => $slots[$key],
+                'provenance' => in_array($provenance[$key] ?? null, ['confirmed', 'inferred', 'suggested', 'unknown', 'unresolved'], true)
+                    ? $provenance[$key] : 'unknown',
+            ];
+        }
+        return $context;
     }
 
     public function refreshSummary(): void {
