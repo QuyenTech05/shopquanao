@@ -20,7 +20,7 @@ test('canonical customer context is accepted with provenance', () => {
     },
     freeship_fingerprint: null, stream: false,
   });
-  assert.equal(request.memory.customer_context?.height_cm.provenance, 'confirmed');
+  assert.equal(request.memory.customer_context?.height_cm?.provenance, 'confirmed');
 });
 
 test('internal memory data is not accepted as a customer fact with an invalid provenance', () => {

@@ -60,11 +60,13 @@ Separate cold/warm samples and report sample size, p50/p95/p99 only when sample 
 
 ## Baseline status at 2026-12-05
 
-- Chat Graph deterministic suite: **225/225 PASS** before optimization; later branch suite: **240/240 PASS** after implemented changes.
-- MCP contract suite: **6/6 PASS** before optimization.
+- Chat Graph deterministic suite: **225/225 PASS** before optimization; current branch: **240/240 PASS** after implemented changes and multi-turn fixtures.
+- Chat Graph TypeScript build: **PASS** after implementation corrections.
+- MCP contract suite: **6/6 PASS** before optimization; current branch build/tests remain to be rerun in final gate.
 - TypeScript builds: **PASS** before optimization.
 - PHP unit/integration/PHPStan: **Not Verified** — Composer/PHP dependencies are not installed in the isolated worktree and PHP CLI is not installed on the host; syntax/smoke checks used a standalone PHP 8.2 container.
 - Real-LLM 57-case evaluation: **Not Verified** — app service was not running and `LLM_API_KEY` was unset; observed 0/57 is environment failure, not a quality score.
+- The new deterministic conversation fixture/scorer is covered by the current 240-test suite; it is not a real-LLM or production benchmark.
 - TTFT/E2E/tokens/cost and subjective personalization/naturalness: **Not Verified** — no controlled baseline/optimized provider run was available.
 
 ## Required evaluation commands

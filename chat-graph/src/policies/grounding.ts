@@ -151,7 +151,7 @@ export function ungroundedClaimViolations(answer: string, records: ToolRecord[])
     return Array.isArray(value) ? value.map(String).map((v) => v.toUpperCase()) : [];
   }));
   const sizeMatch = answer.match(/\bsize\s*(XS|S|M|L|XL|XXL)\b/i);
-  if (sizeMatch && sizes.size > 0 && !sizes.has(sizeMatch[1].toUpperCase())) violations.push({ code: 'unsupported_size', claim: sizeMatch[0] });
+  if (sizeMatch && sizes.size > 0 && sizeMatch[1] !== undefined && !sizes.has(sizeMatch[1].toUpperCase())) violations.push({ code: 'unsupported_size', claim: sizeMatch[0] });
   if (/\b(vải|chất liệu)\s+[\p{L}\s-]+/iu.test(answer) && !rows.some((row) => typeof row.material === 'string' || typeof row.materials === 'string')) violations.push({ code: 'unsupported_material', claim: 'material' });
   if (/(?:\bform\s+|\bfit\s+|\bco\s+giãn\b)[\p{L}\s-]*/iu.test(answer) && !rows.some((row) => typeof row.fit === 'string' || typeof row.form === 'string' || typeof row.stretch === 'boolean')) violations.push({ code: 'unsupported_fit', claim: 'fit' });
   return violations;
