@@ -105,6 +105,11 @@ class ChatbotMemory {
         $memory = $this->load();
         $slots = array_merge(self::DEFAULT_SLOTS, $memory['slots']);
         $slots = array_merge($slots, $this->extractSlots($message));
+        foreach (ConversationEntityNormalizer::extract($message) as $key => $fact) {
+            if (array_key_exists('value', $fact) && $fact['value'] !== null) {
+                $slots[$key] = $fact['value'];
+            }
+        }
         $memory['slots'] = $slots;
         $this->saveSessionMemory($memory['summary'], $slots);
 
