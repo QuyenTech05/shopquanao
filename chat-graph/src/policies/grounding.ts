@@ -99,6 +99,22 @@ function productIds(records: ToolRecord[]): Set<number> {
   return ids;
 }
 
+export type EvidenceStatus = 'no_result' | 'tool_error' | 'tool_timeout' | 'incomplete_evidence' | 'verified';
+
+export const evidenceStatus = (record: Pick<ToolRecord, 'name' | 'result'>): EvidenceStatus => {
+  const result = record.result;
+  if (result.timeout === true || result.error_code === 'timeout') return 'tool_timeout';
+  if (result.error === true || typeof result.error === 'string' || result.status === 'error') return 'tool_error';
+  if (Array.isArray(result.products) && result.products.length === 0) return 'no_result';
+  if (Array.isArray(result.products) && result.products.some((product) => {
+    if (typeof product !== 'object' || product === null || !('id' in product)) return true;
+    const row = product as Record<string, unknown>;
+    return typeof row.name !== 'string' || typeof row.price !== 'number' || typeof row.stock !== 'number';
+  })) return 'incomplete_evidence';
+  if (record.name === 'search_products' && !Array.isArray(result.products)) return 'incomplete_evidence';
+  return 'verified';
+};
+
 export type GroundingViolationCode =
   | 'unknown_product_id'
   | 'unsupported_price'
