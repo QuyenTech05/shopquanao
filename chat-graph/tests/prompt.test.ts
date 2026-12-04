@@ -13,6 +13,22 @@ const req: TurnRequest = {
   stream: false,
 };
 
+test('prompt distinguishes known facts and asks only for necessary information', () => {
+  const prompt = systemPrompt(req);
+  assert.match(prompt, /thông tin đã biết|known facts/i);
+  assert.match(prompt, /tối đa một|một.*cần thiết/);
+  assert.match(prompt, /đủ thông tin tối thiểu.*tìm|tìm.*đủ thông tin tối thiểu/);
+  assert.match(prompt, /confirmed.*inferred.*suggested/);
+  assert.match(prompt, /chỉ dùng dữ liệu từ công cụ|evidence/);
+});
+
+test('prompt favors useful concise advice without repeating product cards', () => {
+  const prompt = systemPrompt(req);
+  assert.match(prompt, /trả lời trực tiếp|giá trị hữu ích/);
+  assert.match(prompt, /không.*kết thúc.*câu hỏi/);
+  assert.match(prompt, /không lặp.*thẻ|không lặp.*card/);
+  assert.match(prompt, /không bịa.*(vải|form)/i);
+});
 test('styling questions are routed to build_outfit with the anchor product id', () => {
   const prompt = systemPrompt(req);
   assert.match(prompt, /phối đồ[^\n]*`build_outfit`/);
