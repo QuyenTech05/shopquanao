@@ -1,7 +1,12 @@
 import type { TurnRequest } from '../contract.js';
 
 export function systemPrompt(req: TurnRequest): string {
-  const known = JSON.stringify({ slots: req.memory.slots, summary: req.memory.summary, profile: req.memory.profile });
+  const known = JSON.stringify({
+    slots: req.memory.slots,
+    customer_context: req.memory.customer_context ?? {},
+    summary: req.memory.summary,
+    profile: req.memory.profile,
+  });
   // The 13 stable rule lines come first so an automatic provider prefix cache can reuse them across turns;
   // the per-customer JSON (`known`) that changes per request goes last.
   return [

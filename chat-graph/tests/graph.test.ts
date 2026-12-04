@@ -388,6 +388,29 @@ test('memoryBlockInPrompt', async () => {
   assert.equal(first.length, 4);
 });
 
+test('canonical customer context survives short history and is included in the prompt', async () => {
+  const { model, outcome } = run(
+    [ai('Mình sẽ chọn theo số đo từng mẫu.')],
+    { get_categories: () => ({ categories: [] }) },
+    req({
+      message: 'tìm áo đi chơi',
+      history: [{ role: 'user', content: 'lượt cũ' }, { role: 'assistant', content: 'đã rõ' }],
+      memory: {
+        summary: '', slots: { height_cm: 180, weight_kg: 47 }, profile: null,
+        customer_context: {
+          height_cm: { value: 180, provenance: 'confirmed', sourceTurn: 2 },
+          weight_kg: { value: 47, provenance: 'confirmed', sourceTurn: 2 },
+          occasion: { value: 'casual', provenance: 'confirmed', sourceTurn: 3 },
+        },
+      },
+    }),
+  );
+  await outcome;
+  assert.match(model.calls[0]![0]!.text, /180/);
+  assert.match(model.calls[0]![0]!.text, /47/);
+  assert.match(model.calls[0]![0]!.text, /confirmed/);
+});
+
 test('onProgress reports tool names', async () => {
   const seen: string[] = [];
   const { outcome } = run(shoppingSteps(), shopping, req(), (s) => seen.push(s));
