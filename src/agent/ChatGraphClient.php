@@ -211,7 +211,7 @@ class ChatGraphClient
     /** JSON body; node's schema wants memory.slots and memory.profile as objects, so an empty PHP array must not become []. */
     private function encode(array $request): string
     {
-        foreach (['slots', 'profile'] as $key) {
+        foreach (['slots', 'profile', 'customer_context'] as $key) {
             if (isset($request['memory'][$key]) && $request['memory'][$key] === []) {
                 $request['memory'][$key] = new stdClass();
             }

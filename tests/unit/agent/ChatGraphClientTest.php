@@ -84,6 +84,15 @@ final class ChatGraphClientTest extends TestCase
         $this->assertSame('Hai.', $result['message']);
     }
 
+    public function testEmptyCustomerContextIsEncodedAsJsonObject(): void
+    {
+        $seen = [];
+        $this->client([json_encode(['message' => 'ok', 'products' => []] + array_diff_key(self::COMPLETE, ['type' => 1]))], 200, $seen)->turn(
+            array_replace($this->request(false), ['memory' => ['summary' => '', 'slots' => [], 'profile' => null, 'customer_context' => []]])
+        );
+
+        self::assertStringContainsString('"customer_context":{}', $seen['body']);
+    }
     public function testNonStreamingReadsTheJsonBody(): void
     {
         $body = json_encode(['message' => 'Xin chào', 'products' => []] + array_diff_key(self::COMPLETE, ['type' => 1]));
