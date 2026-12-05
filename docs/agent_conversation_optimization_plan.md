@@ -32,7 +32,7 @@ message -> bounded Vietnamese entity normalizer
 |---|---|---|
 | ISSUE-01 natural Vietnamese entities | Partially fixed | `ConversationEntityNormalizer.php`, `ConversationEntityNormalizerTest.php`; PHP runtime PHPUnit Not Verified, PHP 8.2 syntax/smoke passed. |
 | ISSUE-02 redundant known-fact questions | Partially fixed | canonical context request/prompt integration and graph tests; real-LM naturalness still Not Verified. |
-| ISSUE-03 confirmed vs inferred/suggested | Fixed at contract/policy seam | `customerContext.ts`, `constraints.ts`, contract tests; PHP persistence keeps provenance allow-list. |
+| ISSUE-03 confirmed vs inferred/suggested | Fixed at contract/policy seam | `customerContext.ts`, `constraints.ts`, strict canonical-key contract tests; PHP persistence keeps provenance allow-list. |
 | ISSUE-04 contradictions | Partially fixed | pure structured validator/test added; not wired into `policy_out` because current state lacks durable structured conclusions. |
 | ISSUE-05 over-clarification | Partially fixed | prompt policy and prompt tests; real behavior requires real-LM evaluation. |
 | ISSUE-06 size/business reasoning | Not Verified | Requires PHP tool/catalog integration runtime and product-specific size fixture. No unsupported claim made. |
@@ -41,7 +41,7 @@ message -> bounded Vietnamese entity normalizer
 | ISSUE-09 tone adaptation | Partially fixed | prompt guidance/test for concise casual messages; real-LM score Not Verified. |
 | ISSUE-10 card/text repetition | Not Verified | frontend/card contract source and tests show no mismatch; no UX trace proving duplication. |
 | ISSUE-11 initiative | Partially fixed | prompt rule for actionable search and regression tests; real-LM task completion Not Verified. |
-| ISSUE-12 product hallucination/grounding | Prevention improved; observed issue Not Verified | structured claim/evidence statuses added; no hallucination asserted without trace. |
+| ISSUE-12 product hallucination/grounding | Prevention improved and enforced in `policy_out`; observed issue Not Verified | structured claim/evidence statuses now trigger safe rewrite/fallback for unsupported attributes; no hallucination asserted without trace. |
 | ISSUE-13 frontend contract | Not Verified / no change needed | `ChatStreamProtocol`, widget and stream tests agree; no mismatch evidence. |
 
 ## Trade-offs and risks
@@ -78,7 +78,7 @@ message -> bounded Vietnamese entity normalizer
 ## Verification summary
 
 - Chat Graph tests: **240/240 PASS**.
-- Chat Graph build: **PASS** after correction.
+- Chat Graph build: **PASS** after implementation corrections.
 - MCP tests/build: baseline **6/6 PASS**, build **PASS**; final gate must rerun.
 - PHP unit/integration/PHPStan: **Not Verified** because Composer/vendor/PHP CLI are unavailable in this environment; PHP 8.2 container syntax/smoke checks passed for changed files.
 - Real-LLM evaluation: **Not Verified** because app service was not running and provider key was unset; 0/57 was not treated as a score.
