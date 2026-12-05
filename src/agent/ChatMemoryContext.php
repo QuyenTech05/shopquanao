@@ -8,7 +8,7 @@
  */
 final class ChatMemoryContext
 {
-    public const ALLOWED_SLOTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender', 'occasion'];
+    public const ALLOWED_SLOTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender'];
     private const PROFILE_FACTS = ['usual_size'];
     private const ALLOWED_FACTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender', 'occasion'];
     private const PROFILE_PREFERENCES = ['favorite_color', 'favorite_style', 'favorite_texture', 'avoid_material', 'avoid_style'];
@@ -33,8 +33,9 @@ final class ChatMemoryContext
         $provenance = is_array($stored['_fact_provenance'] ?? null) ? $stored['_fact_provenance'] : [];
         $provided = is_array($memory['customer_context'] ?? null) ? $memory['customer_context'] : [];
         foreach (self::ALLOWED_FACTS as $key) {
-            $value = $slots[$key] ?? null;
-            if ($value === null) continue;
+            $value = $stored[$key] ?? null;
+            if ($value === null && is_array($provided[$key] ?? null)) $value = $provided[$key]['value'] ?? null;
+            if (!is_string($value) && !is_int($value) && !is_float($value)) continue;
             $customerContext[$key] = [
                 'value' => $value,
                 'provenance' => in_array($provenance[$key] ?? null, ['confirmed', 'inferred', 'suggested', 'unknown', 'unresolved'], true)
