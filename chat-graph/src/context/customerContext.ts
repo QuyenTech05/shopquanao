@@ -29,7 +29,7 @@ const shouldReplace = (previous: Fact<unknown> | undefined, current: Fact<unknow
   if (!isUsable(current)) return false;
   if (!isUsable(previous)) return true;
 
-  const currentTurn = current.sourceTurn ?? -1;
+  const currentTurn = current.sourceTurn ?? Number.POSITIVE_INFINITY;
   const previousTurn = previous.sourceTurn ?? -1;
   if (currentTurn !== previousTurn) return currentTurn > previousTurn;
   return provenanceRank[current.provenance] >= provenanceRank[previous.provenance];
