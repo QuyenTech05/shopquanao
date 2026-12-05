@@ -88,7 +88,7 @@ final class ChatGraphClientTest extends TestCase
     {
         $seen = [];
         $this->client([json_encode(['message' => 'ok', 'products' => []] + array_diff_key(self::COMPLETE, ['type' => 1]))], 200, $seen)->turn(
-            $this->request(false) + ['memory' => ['summary' => '', 'slots' => [], 'profile' => null, 'customer_context' => []]]
+            array_replace($this->request(false), ['memory' => ['summary' => '', 'slots' => [], 'profile' => null, 'customer_context' => []]])
         );
 
         $payload = json_decode($seen['body'], true);
