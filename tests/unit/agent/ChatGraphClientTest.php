@@ -91,10 +91,7 @@ final class ChatGraphClientTest extends TestCase
             array_replace($this->request(false), ['memory' => ['summary' => '', 'slots' => [], 'profile' => null, 'customer_context' => []]])
         );
 
-        $payload = json_decode($seen['body'], true);
-        self::assertIsArray($payload['memory']['customer_context']);
-        self::assertSame([], $payload['memory']['customer_context']);
-        self::assertFalse(array_is_list($payload['memory']['customer_context']));
+        self::assertStringContainsString('"customer_context":{}', $seen['body']);
     }
     public function testNonStreamingReadsTheJsonBody(): void
     {
