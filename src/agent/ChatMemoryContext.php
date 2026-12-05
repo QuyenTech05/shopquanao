@@ -10,7 +10,7 @@ final class ChatMemoryContext
 {
     public const ALLOWED_SLOTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender'];
     private const PROFILE_FACTS = ['usual_size'];
-    private const ALLOWED_FACTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender', 'occasion'];
+    private const ALLOWED_FACTS = ['size', 'height_cm', 'weight_kg', 'budget', 'min_price', 'max_price', 'gender'];
     private const PROFILE_PREFERENCES = ['favorite_color', 'favorite_style', 'favorite_texture', 'avoid_material', 'avoid_style'];
     private const RECENT_PURCHASES = 5;
 
