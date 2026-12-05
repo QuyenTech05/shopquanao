@@ -78,6 +78,28 @@ export class RequestError extends Error {
   }
 }
 
+const customerFactSchema = z.object({
+  value: z.unknown().nullable(),
+  provenance: z.enum(['confirmed', 'inferred', 'suggested', 'unknown', 'unresolved']),
+  sourceTurn: z.number().int().nonnegative().optional(),
+});
+
+const customerContextSchema = z.object({
+  size: customerFactSchema,
+  height_cm: customerFactSchema,
+  weight_kg: customerFactSchema,
+  budget: customerFactSchema,
+  min_price: customerFactSchema,
+  max_price: customerFactSchema,
+  gender: customerFactSchema,
+  occasion: customerFactSchema,
+  product_type: customerFactSchema,
+  category_id: customerFactSchema,
+  color: customerFactSchema,
+  style: customerFactSchema,
+  material: customerFactSchema,
+}).partial().strict();
+
 const turnRequestSchema = z.object({
   message: z.string().min(1).max(2000),
   user_id: z.number().int().positive().nullable(),
@@ -90,11 +112,7 @@ const turnRequestSchema = z.object({
     summary: z.string(),
     slots: z.record(z.string(), z.union([z.string(), z.number()])),
     profile: z.record(z.string(), z.unknown()).nullable(),
-    customer_context: z.record(z.string(), z.object({
-      value: z.unknown().nullable(),
-      provenance: z.enum(['confirmed', 'inferred', 'suggested', 'unknown', 'unresolved']),
-      sourceTurn: z.number().int().nonnegative().optional(),
-    })).optional(),
+    customer_context: customerContextSchema.optional(),
   }),
   freeship_fingerprint: z.string().nullable(),
   stream: z.boolean(),

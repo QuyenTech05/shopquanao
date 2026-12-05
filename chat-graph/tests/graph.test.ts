@@ -411,6 +411,15 @@ test('canonical customer context survives short history and is included in the p
   assert.match(model.calls[0]![0]!.text, /confirmed/);
 });
 
+test('unsupported product attributes are removed from the emitted answer', async () => {
+  const { outcome } = run(
+    [ai('', [call('c1', 'search_products', { search: 'áo' })]), ai('Mã 66 còn hàng size L, vải cotton co giãn.'), ai('Mã 66 đang có trong kết quả; size và chất liệu cần xem theo thông tin từng mẫu.')],
+    { search_products: () => ({ products: [{ id: 66, name: 'Áo Thun', price: 150000, stock: 3, available_sizes: ['M'] }] }) },
+  );
+  const result = await outcome;
+  assert.doesNotMatch(result.message, /vải cotton co giãn|size L/iu);
+});
+
 test('onProgress reports tool names', async () => {
   const seen: string[] = [];
   const { outcome } = run(shoppingSteps(), shopping, req(), (s) => seen.push(s));

@@ -10,7 +10,7 @@ import type { TurnBudget } from '../policies/budget.js';
 import { outfitsFrom, productToCard, selectCards } from '../policies/cards.js';
 import { matchesCheckout } from '../policies/checkout.js';
 import { asksTicketConfirmation, draftLeadIn, dropTicketConfirmations, lastValidDraft } from '../policies/ticket.js';
-import { hasToolCallMarkup, plainText, summaryFromCards, ungroundedClaims } from '../policies/grounding.js';
+import { hasToolCallMarkup, plainText, summaryFromCards, ungroundedClaimViolations, ungroundedClaims } from '../policies/grounding.js';
 import type { ShopTools } from '../shopTools.js';
 import { AnswerStreamer } from './answerStream.js';
 import { policyMiddleware, TurnRecorder } from './middleware.js';
@@ -144,13 +144,15 @@ function compileTurnGraph(deps: GraphDeps, budget: TurnBudget, recorder: TurnRec
     const problems = (draft: string) => ({
       markup: hasToolCallMarkup(draft),
       claims: draft === '' ? [] : ungroundedClaims(draft, evidence),
+      structuredClaims: so !== null || draft === '' ? [] : ungroundedClaimViolations(draft, evidence),
       soldOut: so !== null && !answersSoldOut(draft, so),
     });
     let found = problems(text);
-    if ((found.markup || found.claims.length > 0 || found.soldOut) && budget.takeModelCall()) {
+    if ((found.markup || found.claims.length > 0 || found.structuredClaims.length > 0 || found.soldOut) && budget.takeModelCall()) {
       const corrections: string[] = [];
       if (found.markup) corrections.push('Câu trả lời chứa văn bản gọi công cụ thô (tool-call). Viết lại thành câu trả lời tiếng Việt bình thường, chỉ dùng dữ liệu từ công cụ.');
       if (found.claims.length > 0) corrections.push(`Câu trả lời có thông tin không có trong kết quả công cụ: ${found.claims.join(', ')}. Viết lại, chỉ dùng dữ liệu từ công cụ.`);
+      if (found.structuredClaims.length > 0) corrections.push('Không khẳng định tồn kho, size, chất liệu, form hoặc độ phù hợp nếu kết quả công cụ không có trường tương ứng; hãy viết tư vấn có điều kiện dựa trên dữ liệu có thật.');
       if (found.soldOut && so) corrections.push(soldOutCorrection(so.source.name, so.alternatives));
       try {
         const retry = await model.invoke([
@@ -166,9 +168,9 @@ function compileTurnGraph(deps: GraphDeps, budget: TurnBudget, recorder: TurnRec
     }
     const soldIds = new Set(s.soldOut?.ids ?? []);
     const pending = so === null ? lastValidDraft(records) : null;
-    if (pending !== null && (found.markup || found.claims.length > 0)) {
+    if (pending !== null && (found.markup || found.claims.length > 0 || found.structuredClaims.length > 0)) {
       text = ''; // a draft turn has no cards: the fixed draft line below replaces an unusable answer
-    } else if (found.markup || found.claims.length > 0) {
+    } else if (found.markup || found.claims.length > 0 || found.structuredClaims.length > 0) {
       // The summary must not name a sold-out product; the ask copy is the only place that does.
       const safe = selectCards('', records).filter((c) => !soldIds.has(c.id));
       text = safe.length === 0 ? '' : summaryFromCards(safe); // '' -> busy below (or the ask alone on a sold-out turn)
@@ -183,7 +185,7 @@ function compileTurnGraph(deps: GraphDeps, budget: TurnBudget, recorder: TurnRec
     }
     const cards = selectCards(text, records).filter((c) => !soldIds.has(c.id));
     const toolsUsed = [...new Set(records.map((r) => r.name))];
-    const soldOutAnswered = so !== null && !found.markup && found.claims.length === 0 && !found.soldOut;
+    const soldOutAnswered = so !== null && !found.markup && found.claims.length === 0 && found.structuredClaims.length === 0 && !found.soldOut;
 
     // A valid draft always shows the fixed summary of what will be filed and ends in the fixed confirmation
     // question (once); PHP stores the draft and creates the ticket on "yes". The model's prose is only a lead-in.
