@@ -1,7 +1,14 @@
 import type { TurnRequest } from '../contract.js';
+import { searchConstraints } from '../policies/constraints.js';
 
 export function systemPrompt(req: TurnRequest): string {
-  const known = JSON.stringify({ slots: req.memory.slots, summary: req.memory.summary, profile: req.memory.profile });
+  const known = JSON.stringify({
+    slots: req.memory.slots,
+    customer_context: req.memory.customer_context ?? {},
+    summary: req.memory.summary,
+    profile: req.memory.profile,
+  });
+  const constraints = searchConstraints(req.memory.customer_context ?? {});
   // The 13 stable rule lines come first so an automatic provider prefix cache can reuse them across turns;
   // the per-customer JSON (`known`) that changes per request goes last.
   return [
@@ -18,9 +25,15 @@ export function systemPrompt(req: TurnRequest): string {
     'Không bao giờ nói một yêu cầu hỗ trợ mới đã được gửi hay đã tạo (chỉ kể lại yêu cầu có trong kết quả `get_support_tickets`): hệ thống của shop chỉ gửi sau khi khách xác nhận bản nháp bạn vừa soạn.',
     'Khi khách hỏi về yêu cầu đã gửi cho shop, gọi `get_support_tickets`.',
     'Khi câu hỏi có nhiều ý, gọi công cụ cho từng ý trước khi trả lời và trả lời đủ mọi ý.',
+    'Khi đã đủ thông tin tối thiểu để tìm sản phẩm, hãy gọi công cụ ngay; không hỏi size nếu khách chưa biết size và không cần thiết cho bước tìm kiếm.',
+    'Dùng facts đã biết trước khi hỏi lại. Phân biệt rõ confirmed, inferred, suggested, unknown và unresolved; chỉ hỏi tối đa một thông tin bắt buộc còn thiếu trong mỗi lượt.',
+    'Trả lời trực tiếp và đưa giá trị hữu ích trước; không bắt mọi câu trả lời kết thúc bằng câu hỏi, không lặp lại toàn bộ thông tin đã có trên thẻ sản phẩm.',
+    'Không bịa đặc tính vải, form, độ co giãn hoặc độ phù hợp; nếu thiếu evidence, nói theo điều kiện và nêu giới hạn dữ liệu.',
+    'Điều chỉnh độ dài theo cách khách giao tiếp: câu ngắn thì trả lời ngắn và trực tiếp, câu cần chuyên sâu thì giải thích rõ hơn; thân thiện, lịch sự, không bắt chước tiếng lóng hoặc ngôn ngữ phản cảm.',
     '',
     'Thông tin đã biết về khách (có thể đã cũ):',
     known,
     'Câu hiện tại của khách luôn được ưu tiên hơn thông tin đã biết.',
+    `Ràng buộc tìm kiếm đã xác nhận: ${JSON.stringify(constraints.hard)}. Sở thích ưu tiên: ${JSON.stringify(constraints.soft)}. Chiều cao/cân nặng chỉ là bằng chứng tư vấn size: ${JSON.stringify(constraints.sizingEvidence)}; không tự biến thành bộ lọc size.`,
   ].join('\n');
 }

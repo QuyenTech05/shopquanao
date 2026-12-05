@@ -7,7 +7,7 @@ import { outfitsFrom, productToCard, selectCards, verifyCard } from '../src/poli
 import { matchesCheckout } from '../src/policies/checkout.js';
 import { asksTicketConfirmation, dropTicketConfirmations, lastValidDraft } from '../src/policies/ticket.js';
 import { TICKET_CONFIRM_QUESTION } from '../src/copy.js';
-import { hasToolCallMarkup, plainText, summaryFromCards, ungroundedClaims } from '../src/policies/grounding.js';
+import { hasToolCallMarkup, plainText, summaryFromCards, ungroundedClaimViolations, ungroundedClaims } from '../src/policies/grounding.js';
 
 const product = (id: number, price = 100000, stock = 5, extra: Record<string, unknown> = {}) => ({
   id, name: `SP ${id}`, price, stock, image: `p${id}.jpg`, category_id: 1, ...extra,
@@ -120,6 +120,18 @@ test('outfitsFrom returns the last build_outfit outfits', () => {
   assert.deepEqual(outfitsFrom([search([1])]), []);
 });
 
+test('structured grounding violations classify unsupported product facts', () => {
+  const rec: ToolRecord = { name: 'search_products', args: {}, result: { products: [{ id: 1, name: 'Áo', price: 200000, stock: 2, sizes: ['M'] }] } };
+  assert.deepEqual(
+    ungroundedClaimViolations('mã 1 còn hàng size L, vải cotton co giãn', [rec]).map((v) => v.code),
+    ['unsupported_size', 'unsupported_material', 'unsupported_fit'],
+  );
+});
+
+test('conditional sizing advice is not treated as an unsupported product fact', () => {
+  const rec: ToolRecord = { name: 'search_products', args: {}, result: { products: [{ id: 1, name: 'Áo', price: 200000, stock: 2 }] } };
+  assert.deepEqual(ungroundedClaimViolations('Mình ưu tiên form đứng vừa phải cho dáng người mảnh.', [rec]), []);
+});
 test('groundingFlagsInventedIdAndPrice', () => {
   assert.equal(ungroundedClaims('mã 999 giá 123.000đ', [search([1, 2])]).length, 2);
 });
